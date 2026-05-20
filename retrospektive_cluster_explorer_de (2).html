@@ -1,0 +1,251 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.container { padding: 1.5rem 0; }
+.intro { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+.clusters-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+.cluster-btn {
+  border: 0.5px solid var(--color-border-secondary);
+  border-radius: var(--border-radius-lg);
+  background: var(--color-background-primary);
+  padding: 1rem;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+.cluster-btn:hover { background: var(--color-background-secondary); }
+.cluster-btn.active { border: 2px solid var(--color-border-info); background: var(--color-background-info); }
+.cluster-icon { font-size: 20px; margin-bottom: 8px; color: var(--color-text-secondary); }
+.cluster-btn.active .cluster-icon { color: var(--color-text-info); }
+.cluster-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); line-height: 1.3; }
+.cluster-btn.active .cluster-name { color: var(--color-text-info); }
+.cluster-counts { display: flex; gap: 6px; margin-top: 8px; }
+.count-badge { font-size: 11px; padding: 2px 7px; border-radius: 20px; font-weight: 500; }
+.count-green { background: #EAF3DE; color: #3B6D11; }
+.count-pink { background: #FBEAF0; color: #993556; }
+.cards-panel { display: none; }
+.cards-panel.visible { display: block; }
+.panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.panel-title { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+.close-btn {
+  background: none;
+  border: 0.5px solid var(--color-border-secondary);
+  border-radius: var(--border-radius-md);
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.close-btn:hover { background: var(--color-background-secondary); }
+.cards-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.col-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.col-label-green { color: #3B6D11; }
+.col-label-pink { color: #993556; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-green { background: #639922; }
+.dot-pink { background: #D4537E; }
+.card { border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.5; margin-bottom: 8px; border: 0.5px solid transparent; }
+.card-green { background: #EAF3DE; color: #27500A; border-color: #C0DD97; }
+.card-pink { background: #FBEAF0; color: #72243E; border-color: #F4C0D1; }
+.divider { height: 0.5px; background: var(--color-border-tertiary); margin: 1.5rem 0; }
+</style>
+
+<div class="container">
+  <h2 class="sr-only">Retrospektive Cluster-Explorer — klicke auf einen Cluster um die Karten zu sehen</h2>
+  <p class="intro">Klicke auf einen Cluster um die positiven und negativen Momente zu sehen.</p>
+  <div class="clusters-grid" id="clusterGrid"></div>
+  <div class="divider" id="divider" style="display:none;"></div>
+  <div class="cards-panel" id="cardsPanel">
+    <div class="panel-header">
+      <span class="panel-title" id="panelTitle"></span>
+      <button class="close-btn" onclick="closePanel()"><i class="ti ti-x" aria-hidden="true"></i> Schließen</button>
+    </div>
+    <div class="cards-columns">
+      <div>
+        <div class="col-label col-label-green"><span class="dot dot-green"></span> Was gut lief</div>
+        <div id="gutKarten"></div>
+      </div>
+      <div>
+        <div class="col-label col-label-pink"><span class="dot dot-pink"></span> Was nicht funktioniert hat</div>
+        <div id="schlechtKarten"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const clusters = [
+  {
+    id: "verankerung",
+    name: "Verankerung",
+    icon: "ti-building-community",
+    gut: [
+      "RegAgri Ansatz in staatl. Extension Service in Thailand integriert (Coffee++)",
+      "Digitales Nat. Rückverfolgbarkeitssystem landesweit angewendet (Ghana) → 620.000 t in der bisherigen Saison",
+      "Vom Feld in d. Fanshop Phase 2 → Übernahme d. Partner 70% Finanzierung (statt 50:50) → Phase 3 ohne GIZ",
+      "Nationales Kinderarbeitsmonitoring Pilot — genutzt um nationale Risiko-Analyse zu veröffentlichen",
+      "Nat. Rundstück für Rückverfolgbarkeit im Kakao-Sektor ins Leben gerufen",
+      "Landschaftsansatz → Unterstützung lokaler Behörden → Lokale Koordinierung → Lokale Planung",
+      "Kaffee + Kakao Roadmap der Lokalregierung",
+      "Gemeinsame Umsetzung mit Nestle im Rahmen von Coffee++",
+    ],
+    schlecht: [
+      "Kooperation mit Kooperativen gescheitert → Schwaches Kooperations-Management",
+      "Textil-Inkubator Kamerun / Inkubator CamTex → keine Ownership der Partner",
+      "Fit for Fair in Ruanda — M&P aufgedrängt → nicht bedarfsorientiert",
+      "Übernahme GAP & FBS → Bedarf an mehr als nur Schulungen → Investition, Arbeitskraft, Alphabetisierung",
+      "Lokale Multiplikation: keine nachhaltige Umsetzung durch Grantees (Weberinnen BF)",
+    ]
+  },
+  {
+    id: "partnerschaften",
+    name: "Partnerschaften & Privatsektor",
+    icon: "ti-handshake",
+    gut: [
+      "Aufbau von vertrauensvollen Partnerschaften → Conti, Mars, Nestle, Elucid",
+      "Zusammenarbeit mit starken Partnern in Bio-BW Benin (GEF-Folgeprojekt)",
+      "Coffee++ Workshop mit Team inkl. Nestle → Verankerung bei Nestle & Regierungen",
+      "Veja als greifbares Beispiel für unsere Partnerschaft mit der Wirtschaft",
+      "SASI als Beispiel für ZmW im Unternehmensbericht der GIZ",
+      "Allianz für nachhaltiges Soja",
+      "FONEI SOJA Brasilien — Lieferkettenansatz",
+      "Naturkautschuk Industrie in FSC zertifiziert",
+      "Verwertung Kautschukfarmen für Biodiesel → Neue Einkommensquelle → Skalierbar",
+    ],
+    schlecht: [
+      "Grants mit heißer Nadel gestickt — z.T. nicht wirksam und nicht effizient, vor allem ohne Partnerkenntisse",
+      "Ruf der GIZ hat gelitten durch verzögerte Zahlung etc.",
+      "BMZ Konferenz zu ZmW → Ohne AgriChains / SASI not SV / Platzierung GIZ + BMZ",
+      "Kautschukmengen in nachhaltiger Lieferkette",
+      "Dauer Aufwand / Nutzen RSPO / ISPO Zertifizierung",
+    ]
+  },
+  {
+    id: "tools",
+    name: "Tools, Rückverfolgbarkeit & Digitalisierung",
+    icon: "ti-device-desktop-analytics",
+    gut: [
+      "SCI Ghana Cocoaboard — Traceability System",
+      "Einführung HDPS mit Baumwollgesellschaft",
+      "INA Trace in Ruanda über common value National Agricultural Export Board",
+      "GIZ Intern: Können / Wissen zu Reporting",
+      "Video → Dokumentation zum ghanischen Traceability System → hohe Nachfrage bei der EU",
+      "Benin Biobaumwolle → UNEP Folgeprojekte zur Skalierung",
+      "Formelle Anmerkung von HCV / Waldfläche in Ostkutai",
+    ],
+    schlecht: [
+      "M&E unzureichendes Mitdenken: lokale Steuerung / Monitoring / Support",
+      "Viele Angebote (M&E) nicht angenommen / z.B. Dacota Dashboard Gender Analyse",
+      "Integration Soja, Forest, Tierhaltung",
+      "Mangelnder Überblick im Rahmen der AA2025",
+      "S4GIZ X3",
+    ]
+  },
+  {
+    id: "gender",
+    name: "Gender, Gleichstellung & Soziale Inklusion",
+    icon: "ti-gender-bigender",
+    gut: [
+      "Feminist and Fair + Equity auf Agenda seit 2022",
+      "Partizipative Entwicklung der Genderstrategie im Palmölsektor",
+      "Frauenförderung Sammlerprodukte Babassu",
+      "Förderung Spangruppen → Einkommensdiversifizierung, Living Income, Inklusion (Gender)",
+    ],
+    schlecht: [
+      "Federation Unterstützung frauengeführter Kooperativen → Governance intern nicht inklusiv → keine nachhaltige Nutzung der Unterstützung",
+      "Diagnostic Kooperativen → CCC andere Strategie → Consultants nicht zufriedenstellend",
+      "EH-AG Ecuador — Living Wage Banane",
+    ]
+  },
+  {
+    id: "finanzen",
+    name: "Finanzierung & Mittelverwaltung",
+    icon: "ti-cash",
+    gut: [
+      "Sondermittel (z.B. Ukraine) haben Wirkung beschleunigt u. Maßnahmen sinnvoll ergänzt",
+      "Ecuador — Banana (Alerta) + Themencluster",
+    ],
+    schlecht: [
+      "Barmittelungsverausgabung",
+      "Zu viel Budget, zu schnell ohne klare Planung / Zeit für produktive Umsetzung",
+      "MAPs-Commodities — strategisches Agendasetting fehlt",
+      "Finanzierungsinstrumente für nachhaltige Landwirtschaft",
+      "Orga: Finanzteam wenig erreichbar / Leben ohne Finanzer*innen / Kaum Finanzunterstützung",
+      "EU Kofi in Äth",
+      "Texitlinkubator (BF)",
+      "BMZ Agenda 2030",
+    ]
+  },
+  {
+    id: "strategie",
+    name: "Strategie, Lernen & Kommunikation",
+    icon: "ti-speakerphone",
+    gut: [
+      "Mehr Storytelling / Partner Days / Global Comm. / Stocktaking",
+      "AbTF CAR-isma gut verankert über CmiA Netzwerk",
+      "Plattform Zivilgesellschaft + Kooperativen",
+      "Austausch SE & Hubs / Projekte (DV WKS, Fieldtrips, etc.)",
+      "Neue Themen wegen Gesundheit in LKs — CHEER Project CI",
+      "GIZ Standardprodukte (SNE-Loop, FBS) in BF + Coffee++",
+    ],
+    schlecht: [
+      "Zu viele Änderungsangebote, zu viel in zu kurzer Zeit",
+      "MAPs-Commodities — strategisches Agendasetting fehlt",
+      "BMZ Konferenz zu ZmW ohne klare Kanäle",
+      "Fit for Fair in Ruanda — M&P aufgedrängt, nicht bedarfsorientiert",
+    ]
+  }
+];
+
+let aktiv = null;
+
+function renderClusters() {
+  const grid = document.getElementById("clusterGrid");
+  grid.innerHTML = clusters.map(c => `
+    <button class="cluster-btn ${aktiv === c.id ? 'active' : ''}" onclick="waehleCluster('${c.id}')">
+      <div class="cluster-icon"><i class="ti ${c.icon}" aria-hidden="true"></i></div>
+      <div class="cluster-name">${c.name}</div>
+      <div class="cluster-counts">
+        <span class="count-badge count-green">✓ ${c.gut.length}</span>
+        <span class="count-badge count-pink">✗ ${c.schlecht.length}</span>
+      </div>
+    </button>
+  `).join("");
+}
+
+function waehleCluster(id) {
+  if (aktiv === id) { closePanel(); return; }
+  aktiv = id;
+  const c = clusters.find(x => x.id === id);
+  document.getElementById("panelTitle").textContent = c.name;
+  document.getElementById("gutKarten").innerHTML = c.gut.map(t => `<div class="card card-green">${t}</div>`).join("");
+  document.getElementById("schlechtKarten").innerHTML = c.schlecht.map(t => `<div class="card card-pink">${t}</div>`).join("");
+  document.getElementById("cardsPanel").classList.add("visible");
+  document.getElementById("divider").style.display = "block";
+  renderClusters();
+}
+
+function closePanel() {
+  aktiv = null;
+  document.getElementById("cardsPanel").classList.remove("visible");
+  document.getElementById("divider").style.display = "none";
+  renderClusters();
+}
+
+renderClusters();
+</script>
